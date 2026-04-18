@@ -1,0 +1,42 @@
+import { describe, it, expect, beforeEach, afterAll } from 'vitest'
+import { DocumentManager } from '../src/ws/DocumentManager.js'
+import { createDocument } from '../src/services/documentService.js'
+import { loadDocumentBinary } from '../src/services/documentService.js'
+import * as Y from 'yjs'
+import { truncateAll, closeDb } from './helpers.js'
+
+beforeEach(async () => {
+  await truncateAll()
+})
+afterAll(async () => {
+  await closeDb()
+})
+
+describe('DocumentManager', () => {
+  it('returns null for unknown doc', async () => {
+    const mgr = new DocumentManager()
+    expect(await mgr.acquire('nope')).toBeNull()
+  })
+
+  it('loads from DB on first acquire and reuses on second', async () => {
+    const { id } = await createDocument()
+    const mgr = new DocumentManager()
+    const doc1 = await mgr.acquire(id)
+    const doc2 = await mgr.acquire(id)
+    expect(doc1).toBe(doc2)
+  })
+
+  it('debounced autosave persists edits to DB', async () => {
+    const { id } = await createDocument()
+    const mgr = new DocumentManager()
+    const doc = (await mgr.acquire(id))!
+    doc.getText('content').insert(0, 'Hello')
+
+    await new Promise((r) => setTimeout(r, 2500))
+
+    const binary = await loadDocumentBinary(id)
+    const restored = new Y.Doc()
+    Y.applyUpdate(restored, binary!)
+    expect(restored.getText('content').toString()).toBe('Hello')
+  })
+})
