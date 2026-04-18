@@ -12,17 +12,20 @@ interface Entry {
 
 export class DocumentManager {
   private entries = new Map<string, Entry>()
+  private loading = new Map<string, Promise<Entry | null>>()
 
   async acquire(docId: string): Promise<Y.Doc | null> {
     let entry = this.entries.get(docId)
     if (!entry) {
-      const binary = await loadDocumentBinary(docId)
-      if (!binary) return null
-      const doc = new Y.Doc()
-      Y.applyUpdate(doc, binary)
-      entry = { doc, subscribers: 0, releaseTimer: null, saveTimer: null, dirty: false }
-      this.entries.set(docId, entry)
-      this.attachAutoSave(docId, entry)
+      let loadPromise = this.loading.get(docId)
+      if (!loadPromise) {
+        loadPromise = this.loadEntry(docId)
+        this.loading.set(docId, loadPromise)
+        loadPromise.finally(() => this.loading.delete(docId))
+      }
+      const loaded = await loadPromise
+      if (!loaded) return null
+      entry = loaded
     }
     if (entry.releaseTimer) {
       clearTimeout(entry.releaseTimer)
@@ -30,6 +33,17 @@ export class DocumentManager {
     }
     entry.subscribers += 1
     return entry.doc
+  }
+
+  private async loadEntry(docId: string): Promise<Entry | null> {
+    const binary = await loadDocumentBinary(docId)
+    if (!binary) return null
+    const doc = new Y.Doc()
+    Y.applyUpdate(doc, binary)
+    const entry: Entry = { doc, subscribers: 0, releaseTimer: null, saveTimer: null, dirty: false }
+    this.entries.set(docId, entry)
+    this.attachAutoSave(docId, entry)
+    return entry
   }
 
   release(docId: string): void {

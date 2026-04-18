@@ -39,4 +39,14 @@ describe('DocumentManager', () => {
     Y.applyUpdate(restored, binary!)
     expect(restored.getText('content').toString()).toBe('Hello')
   })
+
+  it('serializes concurrent acquires for the same doc', async () => {
+    const { id } = await createDocument()
+    const mgr = new DocumentManager()
+    const [a, b, c] = await Promise.all([mgr.acquire(id), mgr.acquire(id), mgr.acquire(id)])
+    expect(a).toBe(b)
+    expect(b).toBe(c)
+    const entry = mgr._internalGet(id)!
+    expect(entry.subscribers).toBe(3)
+  })
 })
