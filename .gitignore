@@ -1,9 +1,24 @@
+# Dependencies
 node_modules
+
+# Build output
 dist
+*.tsbuildinfo
+
+# Environment (local overrides)
 .env
 .env.local
+
+# Logs
 *.log
+
+# OS
 .DS_Store
+
+# Editor / tool caches
 .turbo
 .vite
 coverage
+
+# Claude Code local settings (personal, not shared)
+.claude/
