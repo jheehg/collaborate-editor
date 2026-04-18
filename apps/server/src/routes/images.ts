@@ -41,4 +41,18 @@ export async function registerImageRoutes(app: FastifyInstance, storage: ObjectS
     })
     return reply.code(201).send({ id, url })
   })
+
+  app.get<{ Params: { id: string } }>('/api/images/:id', async (req, reply) => {
+    const { id } = req.params
+    const { db } = await import('../db/client.js')
+    const { images } = await import('../db/schema.js')
+    const { eq } = await import('drizzle-orm')
+    const [row] = await db.select().from(images).where(eq(images.id, id))
+    if (!row) {
+      return reply.code(404).send({ error: { code: 'NOT_FOUND', message: 'image not found' } })
+    }
+    const { body, mimeType } = await storage.getStream(row.storageKey)
+    reply.header('content-type', mimeType)
+    return reply.send(body)
+  })
 }

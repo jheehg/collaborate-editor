@@ -57,3 +57,27 @@ describe('POST /api/images', () => {
     expect(row?.sizeBytes).toBe(pngHeader.length)
   })
 })
+
+describe('GET /api/images/:id', () => {
+  it('streams stored bytes with correct content-type', async () => {
+    const pngHeader = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+    const form = buildForm('file', pngHeader, 'x.png', 'image/png')
+    const create = await app.inject({
+      method: 'POST',
+      url: '/api/images',
+      payload: form,
+      headers: form.getHeaders(),
+    })
+    const { id } = create.json() as { id: string }
+
+    const res = await app.inject({ method: 'GET', url: `/api/images/${id}` })
+    expect(res.statusCode).toBe(200)
+    expect(res.headers['content-type']).toContain('image/png')
+    expect(res.rawPayload).toEqual(pngHeader)
+  })
+
+  it('returns 404 for unknown id', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/images/does-not-exist' })
+    expect(res.statusCode).toBe(404)
+  })
+})
