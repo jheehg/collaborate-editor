@@ -1,9 +1,11 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
+import websocket from '@fastify/websocket'
 import { registerDocumentRoutes } from './routes/documents.js'
 import { registerImageRoutes } from './routes/images.js'
 import { MinioStorage } from './storage/MinioStorage.js'
 import { DocumentManager } from './ws/DocumentManager.js'
+import { registerYjsHandler } from './ws/yjsHandler.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -14,6 +16,7 @@ declare module 'fastify' {
 export async function buildApp() {
   const app = Fastify({ logger: true })
   await app.register(cors, { origin: true })
+  await app.register(websocket)
 
   const storage = new MinioStorage()
   await storage.ensureBucket()
@@ -24,6 +27,7 @@ export async function buildApp() {
   app.get('/healthz', async () => ({ ok: true }))
   await registerDocumentRoutes(app)
   await registerImageRoutes(app, storage)
+  await registerYjsHandler(app, documentManager)
 
   return app
 }
