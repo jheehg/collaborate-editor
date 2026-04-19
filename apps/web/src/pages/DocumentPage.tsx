@@ -43,7 +43,7 @@ export default function DocumentPage() {
         </span>
         <span style={{ marginLeft: 'auto', color: user.color }}>{user.name}</span>
       </header>
-      {provider && <Editor ydoc={doc} awareness={provider.awareness} user={user} />}
+      {provider && <Editor ydoc={doc} awareness={provider.awareness} user={user} docId={docId!} />}
     </main>
   )
 }
