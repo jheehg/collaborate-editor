@@ -13,47 +13,65 @@ const MESSAGE_AWARENESS = 1
 interface Room {
   doc: Y.Doc
   awareness: awarenessProtocol.Awareness
-  sockets: Set<WebSocket>
+  sockets: Map<WebSocket, Set<number>>
 }
 
 const rooms = new Map<string, Room>()
+const pendingRooms = new Map<string, Promise<Room | null>>()
 
 async function getRoom(mgr: DocumentManager, docId: string): Promise<Room | null> {
   if (rooms.has(docId)) return rooms.get(docId)!
-  const doc = await mgr.acquire(docId)
-  if (!doc) return null
-  const awareness = new awarenessProtocol.Awareness(doc)
-  const room: Room = { doc, awareness, sockets: new Set() }
-  rooms.set(docId, room)
+  let pending = pendingRooms.get(docId)
+  if (!pending) {
+    pending = (async () => {
+      const doc = await mgr.acquire(docId)
+      if (!doc) return null
+      const awareness = new awarenessProtocol.Awareness(doc)
+      const room: Room = { doc, awareness, sockets: new Map() }
+      rooms.set(docId, room)
 
-  doc.on('update', (update: Uint8Array, origin: unknown) => {
-    const encoder = encoding.createEncoder()
-    encoding.writeVarUint(encoder, MESSAGE_SYNC)
-    syncProtocol.writeUpdate(encoder, update)
-    const msg = encoding.toUint8Array(encoder)
-    for (const ws of room.sockets) {
-      if (ws !== origin) safeSend(ws, msg)
-    }
-  })
+      doc.on('update', (update: Uint8Array, origin: unknown) => {
+        const encoder = encoding.createEncoder()
+        encoding.writeVarUint(encoder, MESSAGE_SYNC)
+        syncProtocol.writeUpdate(encoder, update)
+        const msg = encoding.toUint8Array(encoder)
+        for (const ws of room.sockets.keys()) {
+          if (ws !== origin) safeSend(ws, msg)
+        }
+      })
 
-  awareness.on(
-    'update',
-    (
-      { added, updated, removed }: { added: number[]; updated: number[]; removed: number[] },
-      origin: unknown,
-    ) => {
-      const changed = added.concat(updated, removed)
-      const encoder = encoding.createEncoder()
-      encoding.writeVarUint(encoder, MESSAGE_AWARENESS)
-      encoding.writeVarUint8Array(encoder, awarenessProtocol.encodeAwarenessUpdate(awareness, changed))
-      const msg = encoding.toUint8Array(encoder)
-      for (const ws of room.sockets) {
-        if (ws !== origin) safeSend(ws, msg)
-      }
-    },
-  )
+      awareness.on(
+        'update',
+        (
+          { added, updated, removed }: { added: number[]; updated: number[]; removed: number[] },
+          origin: unknown,
+        ) => {
+          const changed = added.concat(updated, removed)
 
-  return room
+          // Track which awareness clientIDs are owned by which socket
+          if (origin && typeof origin === 'object' && room.sockets.has(origin as WebSocket)) {
+            const ids = room.sockets.get(origin as WebSocket)!
+            for (const id of added) ids.add(id)
+            for (const id of updated) ids.add(id)
+            for (const id of removed) ids.delete(id)
+          }
+
+          const encoder = encoding.createEncoder()
+          encoding.writeVarUint(encoder, MESSAGE_AWARENESS)
+          encoding.writeVarUint8Array(encoder, awarenessProtocol.encodeAwarenessUpdate(awareness, changed))
+          const msg = encoding.toUint8Array(encoder)
+          for (const ws of room.sockets.keys()) {
+            if (ws !== origin) safeSend(ws, msg)
+          }
+        },
+      )
+
+      return room
+    })()
+    pendingRooms.set(docId, pending)
+    pending.finally(() => pendingRooms.delete(docId))
+  }
+  return pending
 }
 
 function safeSend(ws: WebSocket, data: Uint8Array) {
@@ -72,7 +90,7 @@ export async function registerYjsHandler(app: FastifyInstance, mgr: DocumentMana
         return
       }
 
-      room.sockets.add(socket)
+      room.sockets.set(socket, new Set())
 
       // Send initial sync step 1
       {
@@ -117,8 +135,11 @@ export async function registerYjsHandler(app: FastifyInstance, mgr: DocumentMana
       })
 
       socket.on('close', () => {
+        const controlledIds = room.sockets.get(socket)
         room.sockets.delete(socket)
-        awarenessProtocol.removeAwarenessStates(room.awareness, [room.doc.clientID], null)
+        if (controlledIds && controlledIds.size > 0) {
+          awarenessProtocol.removeAwarenessStates(room.awareness, Array.from(controlledIds), null)
+        }
         if (room.sockets.size === 0) {
           rooms.delete(docId)
           mgr.release(docId)

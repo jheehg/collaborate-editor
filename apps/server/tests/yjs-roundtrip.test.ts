@@ -60,4 +60,35 @@ describe('Y.js round-trip over WebSocket', () => {
     provA.destroy()
     provB.destroy()
   })
+
+  it("cleans up A's awareness entry from B after A disconnects", async () => {
+    const { id } = await createDocument()
+
+    const docA = new Y.Doc()
+    const docB = new Y.Doc()
+    const provA = connect(id, docA)
+    const provB = connect(id, docB)
+
+    await waitFor(() => provA.wsconnected && provB.wsconnected)
+
+    provA.awareness.setLocalStateField('user', { name: 'A' })
+
+    await waitFor(() => {
+      for (const [, state] of provB.awareness.getStates()) {
+        if ((state as any).user?.name === 'A') return true
+      }
+      return false
+    })
+
+    provA.destroy()
+
+    await waitFor(() => {
+      for (const [, state] of provB.awareness.getStates()) {
+        if ((state as any).user?.name === 'A') return false
+      }
+      return true
+    })
+
+    provB.destroy()
+  })
 })
