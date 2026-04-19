@@ -6,6 +6,7 @@ import { registerImageRoutes } from './routes/images.js'
 import { MinioStorage } from './storage/MinioStorage.js'
 import { DocumentManager } from './ws/DocumentManager.js'
 import { registerYjsHandler } from './ws/yjsHandler.js'
+import { installErrorHandler } from './errors.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -17,6 +18,7 @@ export async function buildApp() {
   const app = Fastify({ logger: true })
   await app.register(cors, { origin: true })
   await app.register(websocket)
+  installErrorHandler(app)
 
   const storage = new MinioStorage()
   await storage.ensureBucket()
