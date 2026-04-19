@@ -8,6 +8,7 @@ export default function HomePage() {
   const { user, save } = useUser()
   const [showPrompt, setShowPrompt] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const navigate = useNavigate()
 
   const handleNew = async () => {
@@ -16,9 +17,13 @@ export default function HomePage() {
       return
     }
     setBusy(true)
+    setError(null)
     try {
       const { id } = await createDocument()
       navigate(`/doc/${id}`)
+    } catch (err) {
+      console.error('createDocument failed', err)
+      setError((err as Error).message || '문서 생성에 실패했습니다.')
     } finally {
       setBusy(false)
     }
@@ -31,6 +36,7 @@ export default function HomePage() {
       <button onClick={handleNew} disabled={busy}>
         {busy ? '생성 중…' : '새 문서 만들기'}
       </button>
+      {error && <p role="alert" style={{ color: 'red' }}>⚠ {error}</p>}
       {showPrompt && (
         <NamePrompt
           onSubmit={(name) => {
