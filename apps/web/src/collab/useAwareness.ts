@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import type { WebsocketProvider } from 'y-websocket'
-import type { UserIdentity } from '../user/useUser.js'
+type UserIdentity = { id: string; name: string; color: string }
 
 export function useAwareness(provider: WebsocketProvider | null, user: UserIdentity | null) {
   useEffect(() => {

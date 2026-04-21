@@ -1,19 +1,26 @@
 import { Routes, Route, useParams } from 'react-router-dom'
-import HomePage from './pages/HomePage.js'
+import LoginPage from './pages/LoginPage.js'
+import RegisterPage from './pages/RegisterPage.js'
+import DocumentListPage from './pages/DocumentListPage.js'
 import DocumentPage from './pages/DocumentPage.js'
+import ProfilePage from './pages/ProfilePage.js'
+import ProtectedRoute from './auth/ProtectedRoute.js'
 
 function DocumentRoute() {
   const { docId } = useParams<{ docId: string }>()
-  // key forces a full remount when the docId URL param changes,
-  // which gives hooks a clean slate (fresh Y.Doc, provider, awareness).
   return <DocumentPage key={docId} />
 }
 
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/doc/:docId" element={<DocumentRoute />} />
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/register" element={<RegisterPage />} />
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<DocumentListPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/doc/:docId" element={<DocumentRoute />} />
+      </Route>
     </Routes>
   )
 }
