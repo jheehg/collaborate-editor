@@ -1,7 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { HttpError, login, logout, register } from '../services/authService.js'
 import { findById } from '../services/userService.js'
-import { requireAuth } from '../auth/middleware.js'
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -25,7 +24,8 @@ function publicUser(u: { id: string; email: string; displayName: string; color: 
   }
 }
 
-export async function registerAuthRoutes(app: FastifyInstance) {
+// Routes that do NOT require authentication
+export async function registerPublicAuthRoutes(app: FastifyInstance) {
   app.post<{
     Body: { email?: string; password?: string; displayName?: string }
   }>('/api/auth/register', async (req, reply) => {
@@ -74,15 +74,18 @@ export async function registerAuthRoutes(app: FastifyInstance) {
       throw err
     }
   })
+}
 
-  app.post('/api/auth/logout', { preHandler: requireAuth }, async (req, reply) => {
+// Routes that REQUIRE authentication (register under a preHandler-scoped block)
+export async function registerProtectedAuthRoutes(app: FastifyInstance) {
+  app.post('/api/auth/logout', async (req, reply) => {
     const sid = req.cookies?.sid
     if (sid) await logout(sid)
     reply.clearCookie('sid', { path: '/' })
     return reply.code(204).send()
   })
 
-  app.get('/api/auth/me', { preHandler: requireAuth }, async (req, reply) => {
+  app.get('/api/auth/me', async (req, reply) => {
     const u = await findById(req.user.id)
     if (!u) {
       return reply.code(401).send({ error: { code: 'UNAUTHORIZED', message: '로그인이 필요합니다' } })

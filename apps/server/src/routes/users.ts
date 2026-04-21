@@ -1,5 +1,4 @@
 import type { FastifyInstance } from 'fastify'
-import { requireAuth } from '../auth/middleware.js'
 import { findById, updateProfile } from '../services/userService.js'
 
 const COLOR_RE = /^#[0-9a-fA-F]{6}$/
@@ -12,7 +11,7 @@ export async function registerUserRoutes(app: FastifyInstance) {
       currentPassword?: string
       newPassword?: string
     }
-  }>('/api/users/me', { preHandler: requireAuth }, async (req, reply) => {
+  }>('/api/users/me', async (req, reply) => {
     const patch = req.body ?? {}
 
     if (patch.displayName !== undefined) {

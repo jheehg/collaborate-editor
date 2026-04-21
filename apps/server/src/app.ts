@@ -4,12 +4,13 @@ import cookie from '@fastify/cookie'
 import websocket from '@fastify/websocket'
 import { registerDocumentRoutes } from './routes/documents.js'
 import { registerImageRoutes } from './routes/images.js'
-import { registerAuthRoutes } from './routes/auth.js'
+import { registerPublicAuthRoutes, registerProtectedAuthRoutes } from './routes/auth.js'
 import { registerUserRoutes } from './routes/users.js'
 import { MinioStorage } from './storage/MinioStorage.js'
 import { DocumentManager } from './ws/DocumentManager.js'
 import { registerYjsHandler } from './ws/yjsHandler.js'
 import { installErrorHandler } from './errors.js'
+import { requireAuth } from './auth/middleware.js'
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -45,12 +46,20 @@ export async function buildApp() {
   const documentManager = new DocumentManager()
   app.decorate('documentManager', documentManager)
 
+  // Public routes
   app.get('/healthz', async () => ({ ok: true }))
-  await registerAuthRoutes(app)
-  await registerUserRoutes(app)
-  await registerDocumentRoutes(app)
-  await registerImageRoutes(app, storage)
-  await registerYjsHandler(app, documentManager)
+  await registerPublicAuthRoutes(app)
+
+  // Protected routes — requireAuth applied once via addHook within this encapsulated plugin
+  await app.register(async (protectedApp) => {
+    protectedApp.addHook('preHandler', requireAuth)
+
+    await registerProtectedAuthRoutes(protectedApp)
+    await registerUserRoutes(protectedApp)
+    await registerDocumentRoutes(protectedApp)
+    await registerImageRoutes(protectedApp, storage)
+    await registerYjsHandler(protectedApp, documentManager)
+  })
 
   return app
 }
