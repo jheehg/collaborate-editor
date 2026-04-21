@@ -1,8 +1,10 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
+import cookie from '@fastify/cookie'
 import websocket from '@fastify/websocket'
 import { registerDocumentRoutes } from './routes/documents.js'
 import { registerImageRoutes } from './routes/images.js'
+import { registerAuthRoutes } from './routes/auth.js'
 import { MinioStorage } from './storage/MinioStorage.js'
 import { DocumentManager } from './ws/DocumentManager.js'
 import { registerYjsHandler } from './ws/yjsHandler.js'
@@ -31,7 +33,8 @@ export async function buildApp() {
       },
     },
   })
-  await app.register(cors, { origin: true })
+  await app.register(cookie)
+  await app.register(cors, { origin: true, credentials: true })
   await app.register(websocket)
   installErrorHandler(app)
 
@@ -42,6 +45,7 @@ export async function buildApp() {
   app.decorate('documentManager', documentManager)
 
   app.get('/healthz', async () => ({ ok: true }))
+  await registerAuthRoutes(app)
   await registerDocumentRoutes(app)
   await registerImageRoutes(app, storage)
   await registerYjsHandler(app, documentManager)
