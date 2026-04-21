@@ -6,6 +6,7 @@ import * as awarenessProtocol from 'y-protocols/awareness'
 import * as encoding from 'lib0/encoding'
 import * as decoding from 'lib0/decoding'
 import { DocumentManager } from './DocumentManager.js'
+import { requireAuth } from '../auth/middleware.js'
 
 const MESSAGE_SYNC = 0
 const MESSAGE_AWARENESS = 1
@@ -81,7 +82,7 @@ function safeSend(ws: WebSocket, data: Uint8Array) {
 export async function registerYjsHandler(app: FastifyInstance, mgr: DocumentManager) {
   app.get<{ Params: { docId: string } }>(
     '/yjs/:docId',
-    { websocket: true },
+    { websocket: true, preHandler: requireAuth },
     async (socket, req) => {
       const { docId } = req.params
       const room = await getRoom(mgr, docId)
