@@ -1,6 +1,6 @@
 import { createContext, useCallback, useEffect, useState, type ReactNode } from 'react'
 import type { User, UpdateProfileRequest } from '@collab/shared'
-import * as api from '../lib/api.js'
+import * as api from '../lib/api/index.js'
 
 export interface AuthContextValue {
   user: User | null

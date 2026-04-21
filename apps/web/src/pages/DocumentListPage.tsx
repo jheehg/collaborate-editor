@@ -2,8 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import type { DocumentListItem } from '@collab/shared'
 import { useAuth } from '../auth/useAuth.js'
-import * as api from '../lib/api.js'
-import { ApiError } from '../lib/api.js'
+import * as api from '../lib/api/index.js'
+import { ApiError } from '../lib/api/index.js'
 
 export default function DocumentListPage() {
   const { user, logout } = useAuth()

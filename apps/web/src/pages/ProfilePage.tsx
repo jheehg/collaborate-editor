@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
-import { ApiError } from '../lib/api.js'
+import { ApiError } from '../lib/api/index.js'
 
 const PALETTE = [
   '#ef4444', '#f97316', '#eab308', '#22c55e', '#06b6d4',

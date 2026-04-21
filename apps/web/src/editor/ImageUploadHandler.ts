@@ -1,5 +1,5 @@
 import type { Editor } from '@tiptap/react'
-import { uploadImage } from '../lib/api.js'
+import { uploadImage } from '../lib/api/index.js'
 
 export function wireImageUpload(editor: Editor, docId: string) {
   const handleFiles = async (files: FileList | File[]) => {

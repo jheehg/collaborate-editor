@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth/useAuth.js'
-import { ApiError } from '../lib/api.js'
+import { ApiError } from '../lib/api/index.js'
 
 export default function RegisterPage() {
   const { register } = useAuth()
