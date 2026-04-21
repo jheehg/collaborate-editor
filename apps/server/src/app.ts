@@ -5,6 +5,7 @@ import websocket from '@fastify/websocket'
 import { registerDocumentRoutes } from './routes/documents.js'
 import { registerImageRoutes } from './routes/images.js'
 import { registerAuthRoutes } from './routes/auth.js'
+import { registerUserRoutes } from './routes/users.js'
 import { MinioStorage } from './storage/MinioStorage.js'
 import { DocumentManager } from './ws/DocumentManager.js'
 import { registerYjsHandler } from './ws/yjsHandler.js'
@@ -46,6 +47,7 @@ export async function buildApp() {
 
   app.get('/healthz', async () => ({ ok: true }))
   await registerAuthRoutes(app)
+  await registerUserRoutes(app)
   await registerDocumentRoutes(app)
   await registerImageRoutes(app, storage)
   await registerYjsHandler(app, documentManager)
