@@ -15,7 +15,22 @@ declare module 'fastify' {
 }
 
 export async function buildApp() {
-  const app = Fastify({ logger: true })
+  const app = Fastify({
+    logger: {
+      redact: {
+        paths: [
+          'req.body.password',
+          'req.body.newPassword',
+          'req.body.currentPassword',
+          'req.headers.cookie',
+          'req.headers.authorization',
+          'res.headers["set-cookie"]',
+        ],
+        censor: '[Redacted]',
+        remove: false,
+      },
+    },
+  })
   await app.register(cors, { origin: true })
   await app.register(websocket)
   installErrorHandler(app)
